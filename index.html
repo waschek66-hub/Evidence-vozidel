@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GARAGE — Evidence vozidel</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F4F3EF;
+    --surface: #FFFFFF;
+    --surface-2: #EDECE7;
+    --border: #D8D7D0;
+    --border-strong: #B0AEAA;
+    --text: #1A1917;
+    --text-2: #5C5A55;
+    --text-3: #9A9891;
+    --accent: #1A1917;
+    --accent-fg: #FFFFFF;
+    --danger: #C0392B;
+    --success: #1A6B3C;
+    --info-bg: #EBF3FB;
+    --info-text: #1A5A8A;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 12px rgba(0,0,0,0.04);
+    --shadow-lg: 0 2px 8px rgba(0,0,0,0.08), 0 12px 32px rgba(0,0,0,0.06);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--text);
+    color: var(--accent-fg);
+    padding: 0 2rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: #FFFFFF18;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .logo-icon svg { width: 18px; height: 18px; fill: #fff; }
+  .logo-name {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: #FFFFFF70;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .header-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: #FFFFFF70;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2.5rem 2rem;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {}
+
+  .search-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.5rem;
+  }
+  .card-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 1rem;
+  }
+  .search-row {
+    display: flex;
+    gap: 8px;
+  }
+  .search-input {
+    flex: 1;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .search-input::placeholder { text-transform: none; letter-spacing: 0; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text-3); }
+  .search-input:focus { border-color: var(--text); box-shadow: 0 0 0 3px rgba(26,25,23,0.08); }
+  .btn {
+    height: 42px;
+    padding: 0 18px;
+    border-radius: var(--radius);
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: var(--text);
+    color: var(--accent-fg);
+  }
+  .btn-primary:hover { background: #333230; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-2);
+    border: none;
+    padding: 0 8px;
+  }
+  .btn-ghost:hover { color: var(--danger); background: #FEF0EF; }
+
+  /* Search result */
+  .search-result {
+    margin-top: 1rem;
+    display: none;
+  }
+  .search-result.visible { display: block; }
+
+  .sr-found {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .sr-found-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--text);
+    color: #fff;
+  }
+  .sr-spz {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
+  .sr-found-body {
+    padding: 12px 14px;
+  }
+  .sr-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .sr-row:last-child { border-bottom: none; }
+  .sr-row-label { color: var(--text-3); font-weight: 500; text-transform: uppercase; font-size: 10px; letter-spacing: 0.06em; align-self: center; }
+  .sr-row-val { color: var(--text); font-weight: 500; text-align: right; }
+
+  /* inline edit form inside search result */
+  .sr-edit-form { display: none; padding: 12px 14px; border-top: 1px solid var(--border); }
+  .sr-edit-form.open { display: block; }
+  .sr-edit-form .form-grid { margin-bottom: 10px; }
+  .sr-edit-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+
+  .sr-not-found {
+    padding: 12px 14px;
+    background: #FEF0EF;
+    border-radius: var(--radius);
+    border-left: 3px solid var(--danger);
+  }
+  .sr-not-found .spz-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--danger);
+    letter-spacing: 0.08em;
+  }
+  .sr-not-found .sr-meta { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+
+  /* Add vehicle form */
+  .add-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+  }
+  .add-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .form-input, .form-select, .form-textarea {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0 12px;
+    height: 38px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    -webkit-appearance: none;
+  }
+  .form-input.spz-field {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--text);
+    box-shadow: 0 0 0 3px rgba(26,25,23,0.08);
+  }
+  .form-textarea {
+    height: 72px;
+    resize: none;
+    padding: 10px 12px;
+  }
+  .form-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    justify-content: flex-end;
+  }
+  .form-section {
+    display: none;
+  }
+  .form-section.open {
+    display: block;
+  }
+  .toggle-form-btn {
+    width: 100%;
+    height: 38px;
+    background: transparent;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--text-2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .toggle-form-btn:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface-2); }
+
+  /* ── MAIN CONTENT ── */
+  .main {}
+
+  .main-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .main-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .vehicle-count-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2px 10px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Empty state */
+  .empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 3.5rem 2rem;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .empty-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 1.25rem;
+    background: var(--surface-2);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .empty-icon svg { width: 26px; height: 26px; }
+  .empty-state h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .empty-state p { font-size: 13px; color: var(--text-2); max-width: 260px; margin: 0 auto; }
+
+  /* Vehicle grid */
+  .vehicle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+
+  .vehicle-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .vehicle-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--text);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .vehicle-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .vehicle-card:hover::before { opacity: 1; }
+
+  .vc-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .vc-spz {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text);
+    line-height: 1;
+  }
+  .vc-type-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--surface-2);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .vc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    background: var(--surface-2);
+    color: var(--text-2);
+    border-radius: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--border);
+  }
+  .tag-year {
+    font-family: 'DM Mono', monospace;
+  }
+  .vc-note {
+    font-size: 12px;
+    color: var(--text-2);
+    line-height: 1.5;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+  }
+  .vc-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    justify-content: flex-end;
+  }
+  .btn-action {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text-2);
+    transition: all 0.15s;
+  }
+  .btn-action:hover { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
+  .btn-action.danger:hover { background: #FEF0EF; color: var(--danger); border-color: #F5C6C2; }
+
+  /* Edit modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,25,23,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem;
+    width: 440px;
+    max-width: calc(100vw - 2rem);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.97) translateY(8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Notification toast */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--text);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    z-index: 300;
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.25s;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; padding: 1.25rem 1rem; }
+    header { padding: 0 1rem; }
+    .logo-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 10.5L5.5 4h13L21 10.5v2.5h-1.5v5h-3v-5h-9v5h-3v-5H3v-2.5z"/>
+        <circle cx="7" cy="17.5" r="1.5"/>
+        <circle cx="17" cy="17.5" r="1.5"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">Garage</div>
+      <div class="logo-sub">Evidence vozidel</div>
+    </div>
+  </div>
+  <div class="header-count" id="headerCount">0 vozidel</div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- Vyhledávání -->
+    <div class="search-card">
+      <div class="card-label">Vyhledat dle SPZ</div>
+      <div class="search-row">
+        <input class="search-input" id="searchInput" type="text" placeholder="Zadejte SPZ…" maxlength="10">
+        <button class="btn btn-primary" onclick="searchVehicle()">Hledat</button>
+      </div>
+      <div class="search-result" id="searchResult"></div>
+    </div>
+
+    <!-- Přidat vozidlo -->
+    <div class="add-card">
+      <div class="add-header">
+        <div class="card-label" style="margin:0">Vozidla</div>
+      </div>
+
+      <button class="toggle-form-btn" id="toggleFormBtn" onclick="toggleForm()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="7" y1="1" x2="7" y2="13"/><line x1="1" y1="7" x2="13" y2="7"/>
+        </svg>
+        Přidat vozidlo
+      </button>
+
+      <div class="form-section" id="addForm">
+        <div style="height: 14px;"></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">SPZ *</label>
+            <input class="form-input spz-field" id="spzInput" placeholder="1A2 3456" maxlength="10">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Název vozu</label>
+            <input class="form-input" id="nameInput" placeholder="např. Škoda Octavia">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Typ vozidla *</label>
+            <select class="form-select" id="typeInput">
+              <option value="">Vybrat…</option>
+              <option value="Osobní auto">🚗 Osobní auto</option>
+              <option value="SUV">🚙 SUV</option>
+              <option value="Dodávka">🚐 Dodávka</option>
+              <option value="Nákladní">🚛 Nákladní</option>
+              <option value="Motocykl">🏍️ Motocykl</option>
+              <option value="Přívěs">🚜 Přívěs</option>
+              <option value="Jiné">🚘 Jiné</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kategorie</label>
+            <select class="form-select" id="catInput">
+              <option value="">—</option>
+              <option>Firemní</option>
+              <option>Soukromé</option>
+              <option>Servisní</option>
+              <option>Zákazník</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Rok výroby</label>
+            <input class="form-input" id="yearInput" type="number" placeholder="2020" min="1900" max="2030">
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Poznámka</label>
+            <textarea class="form-textarea" id="noteInput" placeholder="Volitelná poznámka…"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-outline" onclick="toggleForm()">Zrušit</button>
+          <button class="btn btn-primary" onclick="addVehicle()">Uložit vozidlo</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="main-header">
+      <span class="main-title">Moje vozidla</span>
+      <span class="vehicle-count-badge" id="vehicleCountBadge">0</span>
+    </div>
+
+    <div id="vehicleList"></div>
+  </main>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <div class="modal-title">Upravit vozidlo</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">SPZ *</label>
+        <input class="form-input spz-field" id="editSpz">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Název vozu</label>
+        <input class="form-input" id="editName" placeholder="např. Škoda Octavia">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Typ vozidla *</label>
+        <select class="form-select" id="editType">
+          <option value="">Vybrat…</option>
+          <option value="Osobní auto">🚗 Osobní auto</option>
+          <option value="SUV">🚙 SUV</option>
+          <option value="Dodávka">🚐 Dodávka</option>
+          <option value="Nákladní">🚛 Nákladní</option>
+          <option value="Motocykl">🏍️ Motocykl</option>
+          <option value="Přívěs">🚜 Přívěs</option>
+          <option value="Jiné">🚘 Jiné</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kategorie</label>
+        <select class="form-select" id="editCat">
+          <option value="">—</option>
+          <option>Firemní</option>
+          <option>Soukromé</option>
+          <option>Servisní</option>
+          <option>Zákazník</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Rok výroby</label>
+        <input class="form-input" id="editYear" type="number" min="1900" max="2030">
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Poznámka</label>
+        <textarea class="form-textarea" id="editNote"></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Zrušit</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Uložit změny</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let vehicles = JSON.parse(localStorage.getItem('garage_vehicles') || '[]');
+  let editingId = null;
+
+  const typeEmoji = {
+    'Osobní auto': '🚗', 'SUV': '🚙', 'Dodávka': '🚐',
+    'Nákladní': '🚛', 'Motocykl': '🏍️', 'Přívěs': '🚜', 'Jiné': '🚘'
+  };
+
+  function save() {
+    localStorage.setItem('garage_vehicles', JSON.stringify(vehicles));
+    render();
+  }
+
+  function render() {
+    const count = vehicles.length;
+    document.getElementById('headerCount').textContent = count + (count === 1 ? ' vozidlo' : count < 5 ? ' vozidla' : ' vozidel');
+    document.getElementById('vehicleCountBadge').textContent = count;
+
+    const list = document.getElementById('vehicleList');
+    if (count === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M3 10.5L5.5 4h13L21 10.5v2.5h-1.5v5h-3v-5h-9v5h-3v-5H3v-2.5z"/>
+              <circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/>
+            </svg>
+          </div>
+          <h3>Žádná vozidla</h3>
+          <p>Přidejte první vozidlo pomocí formuláře vlevo.</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = `<div class="vehicle-grid">${vehicles.map(v => `
+      <div class="vehicle-card">
+        <div class="vc-top">
+          <div>
+            <div class="vc-spz">${v.spz}</div>
+            ${v.name ? `<div style="font-size:12px;color:var(--text-2);margin-top:3px;font-weight:500">${v.name}</div>` : ''}
+          </div>
+          <div class="vc-type-icon">${typeEmoji[v.type] || '🚘'}</div>
+        </div>
+        <div class="vc-meta">
+          <span class="tag">${v.type}</span>
+          ${v.cat ? `<span class="tag">${v.cat}</span>` : ''}
+          ${v.year ? `<span class="tag tag-year">${v.year}</span>` : ''}
+        </div>
+        ${v.note ? `<div class="vc-note">${v.note}</div>` : ''}
+        <div class="vc-actions">
+          <button class="btn-action" onclick="openEdit(${v.id})">Upravit</button>
+          <button class="btn-action danger" onclick="deleteVehicle(${v.id})">Smazat</button>
+        </div>
+      </div>`).join('')}
+    </div>`;
+  }
+
+  function toggleForm() {
+    const form = document.getElementById('addForm');
+    const btn = document.getElementById('toggleFormBtn');
+    const open = form.classList.toggle('open');
+    btn.style.display = open ? 'none' : 'flex';
+    if (open) document.getElementById('spzInput').focus();
+  }
+
+  function addVehicle() {
+    const spz = document.getElementById('spzInput').value.trim().toUpperCase();
+    const type = document.getElementById('typeInput').value;
+    if (!spz || !type) { showToast('Vyplňte SPZ a typ vozidla.'); return; }
+    const id = Date.now();
+    vehicles.push({
+      id, spz, type,
+      name: document.getElementById('nameInput').value.trim(),
+      cat: document.getElementById('catInput').value,
+      year: document.getElementById('yearInput').value,
+      note: document.getElementById('noteInput').value.trim()
+    });
+    ['spzInput','nameInput','typeInput','catInput','yearInput','noteInput'].forEach(id => {
+      const el = document.getElementById(id);
+      el.tagName === 'SELECT' ? el.selectedIndex = 0 : (el.value = '');
+    });
+    toggleForm();
+    save();
+    showToast('Vozidlo bylo přidáno.');
+  }
+
+  function deleteVehicle(id) {
+    vehicles = vehicles.filter(v => v.id !== id);
+    save();
+    showToast('Vozidlo bylo odstraněno.');
+  }
+
+  function openEdit(id) {
+    editingId = id;
+    const v = vehicles.find(v => v.id === id);
+    document.getElementById('editSpz').value = v.spz;
+    document.getElementById('editName').value = v.name || '';
+    document.getElementById('editType').value = v.type;
+    document.getElementById('editCat').value = v.cat || '';
+    document.getElementById('editYear').value = v.year || '';
+    document.getElementById('editNote').value = v.note || '';
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('editModal').classList.remove('open');
+    editingId = null;
+  }
+
+  function saveEdit() {
+    const v = vehicles.find(v => v.id === editingId);
+    if (!v) return;
+    const spz = document.getElementById('editSpz').value.trim().toUpperCase();
+    const type = document.getElementById('editType').value;
+    if (!spz || !type) { showToast('Vyplňte SPZ a typ vozidla.'); return; }
+    v.spz = spz; v.type = type;
+    v.name = document.getElementById('editName').value.trim();
+    v.cat = document.getElementById('editCat').value;
+    v.year = document.getElementById('editYear').value;
+    v.note = document.getElementById('editNote').value.trim();
+    closeModal();
+    save();
+    showToast('Změny byly uloženy.');
+  }
+
+  function searchVehicle() {
+    const q = document.getElementById('searchInput').value.trim().toUpperCase();
+    const result = document.getElementById('searchResult');
+    if (!q) { result.className = 'search-result'; return; }
+    const found = vehicles.find(v => v.spz === q);
+    if (found) {
+      result.className = 'search-result visible';
+      result.innerHTML = `
+        <div class="sr-found">
+          <div class="sr-found-header">
+            <span class="sr-spz">${found.spz}</span>
+            <button class="btn" style="height:28px;padding:0 12px;font-size:12px;background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:7px;" onclick="toggleSearchEdit(${found.id})">Upravit</button>
+          </div>
+          <div class="sr-found-body" id="srBody_${found.id}">
+            ${found.name ? `<div class="sr-row"><span class="sr-row-label">Název</span><span class="sr-row-val">${found.name}</span></div>` : ''}
+            ${found.type ? `<div class="sr-row"><span class="sr-row-label">Typ</span><span class="sr-row-val">${typeEmoji[found.type] || '🚘'} ${found.type}</span></div>` : ''}
+            ${found.cat  ? `<div class="sr-row"><span class="sr-row-label">Kategorie</span><span class="sr-row-val">${found.cat}</span></div>` : ''}
+            ${found.year ? `<div class="sr-row"><span class="sr-row-label">Rok</span><span class="sr-row-val">${found.year}</span></div>` : ''}
+            ${found.note ? `<div class="sr-row"><span class="sr-row-label">Poznámka</span><span class="sr-row-val" style="max-width:160px">${found.note}</span></div>` : ''}
+            ${!found.type && !found.cat && !found.year && !found.note ? '<div style="font-size:12px;color:var(--text-3);padding:4px 0;">Žádné další údaje.</div>' : ''}
+          </div>
+          <div class="sr-edit-form" id="srEdit_${found.id}">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">SPZ *</label>
+                <input class="form-input spz-field" id="seSpz_${found.id}" value="${found.spz}">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Název vozu</label>
+                <input class="form-input" id="seName_${found.id}" value="${found.name||''}" placeholder="např. Škoda Octavia">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Typ vozidla *</label>
+                <select class="form-select" id="seType_${found.id}">
+                  <option value="">Vybrat…</option>
+                  ${['Osobní auto','SUV','Dodávka','Nákladní','Motocykl','Přívěs','Jiné'].map(t=>`<option value="${t}"${found.type===t?' selected':''}>${typeEmoji[t]||'🚘'} ${t}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Kategorie</label>
+                <select class="form-select" id="seCat_${found.id}">
+                  <option value="">—</option>
+                  ${['Firemní','Soukromé','Servisní','Zákazník'].map(c=>`<option value="${c}"${found.cat===c?' selected':''}>${c}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Rok výroby</label>
+                <input class="form-input" id="seYear_${found.id}" type="number" min="1900" max="2030" value="${found.year||''}">
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Poznámka</label>
+                <textarea class="form-textarea" id="seNote_${found.id}">${found.note||''}</textarea>
+              </div>
+            </div>
+            <div class="sr-edit-actions">
+              <button class="btn btn-outline" style="height:34px;font-size:12px;" onclick="toggleSearchEdit(${found.id})">Zrušit</button>
+              <button class="btn btn-primary" style="height:34px;font-size:12px;" onclick="saveSearchEdit(${found.id})">Uložit změny</button>
+            </div>
+          </div>
+        </div>`;
+    } else {
+      result.className = 'search-result visible';
+      result.innerHTML = `<div class="sr-not-found"><div class="spz-badge">${q}</div><div class="sr-meta">Vozidlo nenalezeno v evidenci.</div></div>`;
+    }
+  }
+
+  function toggleSearchEdit(id) {
+    const form = document.getElementById('srEdit_' + id);
+    form.classList.toggle('open');
+  }
+
+  function saveSearchEdit(id) {
+    const v = vehicles.find(v => v.id === id);
+    if (!v) return;
+    const spz = document.getElementById('seSpz_' + id).value.trim().toUpperCase();
+    const type = document.getElementById('seType_' + id).value;
+    if (!spz || !type) { showToast('Vyplňte SPZ a typ vozidla.'); return; }
+    v.spz = spz; v.type = type;
+    v.name = document.getElementById('seName_' + id).value.trim();
+    v.cat  = document.getElementById('seCat_'  + id).value;
+    v.year = document.getElementById('seYear_' + id).value;
+    v.note = document.getElementById('seNote_' + id).value.trim();
+    save();
+    showToast('Změny byly uloženy.');
+    searchVehicle();
+  }
+
+  document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') searchVehicle(); });
+  document.getElementById('editModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  render();
+</script>
+</body>
+</html>
